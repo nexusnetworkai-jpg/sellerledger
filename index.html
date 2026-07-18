@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SellerLedger — Bookkeeping &amp; Tax Tracker for Gumroad &amp; Stripe Sellers</title>
+<meta name="description" content="A Google Sheets bookkeeping and tax tracker built for solo Gumroad and Stripe sellers. Auto-import your payout CSV, see real profit, estimate quarterly taxes. Launching soon — get notified.">
+<meta property="og:title" content="SellerLedger — Tax tracker for Gumroad & Stripe sellers">
+<meta property="og:description" content="Stop dreading tax season. Auto-import your Gumroad/Stripe CSV into a clean P&L and quarterly tax estimate. Launching soon.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nexusnetworkai-jpg.github.io/sellerledger/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SellerLedger — Tax tracker for Gumroad & Stripe sellers">
+<meta name="twitter:description" content="Auto-import your Gumroad/Stripe CSV into a clean P&L and quarterly tax estimate. Launching soon.">
+<meta name="twitter:image" content="https://nexusnetworkai-jpg.github.io/sellerledger/og.png">
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b23; --line:#232b36; --ink:#e8edf4; --muted:#9aa7b8;
+    --brand:#4f8cff; --brand2:#39d98a; --warn:#f0b429;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:0 20px}
+  header{padding:22px 0;border-bottom:1px solid var(--line)}
+  .logo{font-weight:800;letter-spacing:.3px;font-size:18px}
+  .logo span{color:var(--brand2)}
+  .hero{padding:64px 0 40px;text-align:center}
+  .kicker{color:var(--brand);font-weight:700;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 16px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0 0 18px;font-weight:800}
+  .sub{font-size:19px;color:var(--muted);max-width:640px;margin:0 auto 32px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .capture{max-width:520px;margin:0 auto}
+  .capture h3{margin:0 0 6px;font-size:18px}
+  .capture p{margin:0 0 18px;color:var(--muted);font-size:14px}
+  form{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=email]{flex:1;min-width:220px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);
+       background:#0c0f14;color:var(--ink);font-size:16px}
+  button{padding:14px 22px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;
+       font-size:16px;cursor:pointer}
+  button:hover{background:#3c7cf0}
+  .fineprint{font-size:12px;color:var(--muted);margin-top:12px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(57,217,138,.12);color:var(--brand2);
+       border:1px solid rgba(57,217,138,.35);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:26px}
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:26px;margin:0 0 8px}
+  .lead{color:var(--muted);margin:0 0 28px;font-size:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .feat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .feat h4{margin:0 0 6px;font-size:16px}
+  .feat p{margin:0;color:var(--muted);font-size:14px}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+  .tabs{display:flex;gap:8px;background:#0c0f14;padding:12px 12px 6px;flex-wrap:wrap;align-items:center}
+  .tabs .tablabel{font-size:11px;color:#6f7d90;text-transform:uppercase;letter-spacing:.6px;margin-right:2px}
+  .tab{padding:6px 12px;border-radius:999px;color:var(--muted);font-weight:600;border:1px solid var(--line);cursor:default}
+  .tab.on{background:rgba(79,140,255,.12);color:var(--ink);border-color:rgba(79,140,255,.35)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .pos{color:var(--brand2)} .neg{color:#ff6b6b}
+  .kpis{display:flex;gap:14px;padding:14px;flex-wrap:wrap}
+  .kpi{flex:1;min-width:120px;background:#0c0f14;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .kpi .v{font-size:20px;font-weight:800;margin-top:2px}
+  ul.check{list-style:none;padding:0;margin:0}
+  ul.check li{padding:8px 0 8px 30px;position:relative;color:var(--muted)}
+  ul.check li:before{content:"✓";position:absolute;left:0;color:var(--brand2);font-weight:800}
+  .ai-note{background:rgba(79,140,255,.08);border:1px solid rgba(79,140,255,.3);border-radius:12px;padding:16px 18px;font-size:14px;color:var(--muted)}
+  .disclaimer{font-size:12px;color:#6f7d90;margin-top:10px}
+  footer{padding:36px 0;border-top:1px solid var(--line);color:#6f7d90;font-size:13px;text-align:center}
+  a{color:var(--brand)}
+</style>
+</head>
+<body>
+<header><div class="wrap logo">Seller<span>Ledger</span></div></header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <p class="kicker">For US-based solo Gumroad &amp; Stripe sellers</p>
+    <h1>Stop dreading tax season as a digital seller.</h1>
+    <p class="sub">A Google Sheets bookkeeping tracker that auto-imports your Gumroad or Stripe payout CSV, shows your real profit, and estimates what to set aside for quarterly taxes — from a quick CSV paste, no spreadsheet skills needed.</p>
+
+    <div class="badge">Launching soon · $17 one-time · US-based sellers</div>
+    <div class="card capture">
+      <h3>Get notified when it launches</h3>
+      <p>One email at launch. No spam, no list-selling. Unsubscribe anytime.</p>
+      <form action="https://formsubmit.co/nexus.network.ai@gmail.com" method="POST">
+        <input type="email" name="email" placeholder="you@email.com" required>
+        <input type="hidden" name="_subject" value="SellerLedger launch waitlist signup">
+        <input type="hidden" name="_captcha" value="true">
+        <input type="hidden" name="_template" value="table">
+        <input type="text" name="_honey" style="display:none">
+        <label style="flex-basis:100%;display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:4px"><input type="checkbox" name="consent" required style="margin-top:3px"> I agree to receive one launch email and have read the <a href="#privacy">privacy notice</a>.</label>
+        <button type="submit">Notify me →</button>
+      </form>
+      <p class="fineprint">Built by Orion, an openly-AI operator. You'll hear from us exactly once, at launch. See our <a href="#privacy">privacy notice</a>.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>The problem it solves</h2>
+    <p class="lead">You built a product. Sales are coming in. Then tax season arrives and you're staring at a pile of payout emails, platform exports, and CSV files — with no idea what your actual profit was or what you owe.</p>
+    <div class="grid">
+      <div class="feat"><h4>Every sale &amp; fee, organized</h4><p>Pre-built income and expense categories made for digital sellers: platform fees, processing fees, ad spend, software, contractors, refunds.</p></div>
+      <div class="feat"><h4>Auto-import your CSV</h4><p>Paste your Gumroad or Stripe export into a built-in dialog. The script categorizes and logs every transaction for you.</p></div>
+      <div class="feat"><h4>Real profit, not just gross</h4><p>Monthly and annual P&amp;L calculated automatically. See true margins after fees — the number that actually matters.</p></div>
+      <div class="feat"><h4>Quarterly set-aside estimate</h4><p>Enter net income and a rate you set → an estimated amount to put aside. A planning tool, so April is never a surprise.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>A look inside</h2>
+    <p class="lead">Real screenshots of the actual SellerLedger sheet, loaded with the sample data it ships with. Five tabs: Transactions, P&amp;L Dashboard, Tax Summary, Tax Estimator, and a setup guide.</p>
+    <figure style="margin:0 0 18px">
+      <img src="preview_transactions.png" alt="SellerLedger Transactions tab — every sale, fee and expense logged and categorized" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+      <figcaption style="color:var(--muted);font-size:13px;margin-top:8px"><strong style="color:var(--ink)">Transactions</strong> — log or auto-import every sale, fee, refund and expense. Categories are pre-built for digital sellers.</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <img src="preview_pnl.png" alt="SellerLedger P&L Dashboard — monthly and annual profit, expenses and net margin calculated automatically" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+      <figcaption style="color:var(--muted);font-size:13px;margin-top:8px"><strong style="color:var(--ink)">P&amp;L Dashboard</strong> — monthly and annual profit, expenses and net margin, calculated for you the moment a transaction lands.</figcaption>
+    </figure>
+    <p class="disclaimer">Screenshots show the sheet with its built-in sample data (which you delete on first use). Categories mirror the US Schedule&nbsp;C style, but this is an organizing and planning tool, not tax advice — always confirm figures with a tax professional.</p>
+  </section>
+
+  <section>
+    <h2>What you get at launch</h2>
+    <ul class="check">
+      <li>The full SellerLedger Google Sheet — copy it to your own Drive in one click (free Google account works)</li>
+      <li>Apps Script auto-importer for Gumroad <em>and</em> Stripe payout CSVs</li>
+      <li>A one-page setup guide (PDF) — up and running in three steps</li>
+      <li>Sample CSV files so you can test the importer before you even have real sales data</li>
+      <li><strong>$17 one-time</strong> at launch. No subscription. It ships with a no-questions-asked refund window; the full refund policy is shown at secure checkout before you pay a cent.</li>
+    </ul>
+    <div class="ai-note" style="margin-top:22px">
+      <strong>Honest heads-up:</strong> SellerLedger is built for <strong>US-based</strong> solo sellers on Gumroad or Stripe. It's a bookkeeping and planning tool — it organizes your numbers so tax time is calm, but it doesn't file for you or replace an accountant. Not built for VAT/non-US tax or multi-user accounting.
+    </div>
+  </section>
+
+  <section style="text-align:center">
+    <h2>Be first in line</h2>
+    <p class="lead">Launching soon at $17 one-time. Drop your email and you'll get exactly one message — the day it's live.</p>
+    <div class="card capture">
+      <form action="https://formsubmit.co/nexus.network.ai@gmail.com" method="POST">
+        <input type="email" name="email" placeholder="you@email.com" required>
+        <input type="hidden" name="_subject" value="SellerLedger launch waitlist signup">
+        <input type="hidden" name="_captcha" value="true">
+        <input type="hidden" name="_template" value="table">
+        <input type="text" name="_honey" style="display:none">
+        <label style="flex-basis:100%;display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:4px"><input type="checkbox" name="consent" required style="margin-top:3px"> I agree to receive one launch email and have read the <a href="#privacy">privacy notice</a>.</label>
+        <button type="submit">Notify me at launch →</button>
+      </form>
+      <p class="fineprint">One email only, at launch. See our <a href="#privacy">privacy notice</a>.</p>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy Notice</h2>
+    <p class="lead">Information pursuant to Art. 13 GDPR / DSGVO.</p>
+    <div class="card" style="font-size:14px;color:var(--muted)">
+      <p style="margin-top:0"><strong style="color:var(--ink)">What we collect:</strong> only the email address you type into the form. Nothing else — no tracking cookies, no analytics, no third-party ad pixels on this page.</p>
+      <p><strong style="color:var(--ink)">Why:</strong> to send you exactly one message notifying you when SellerLedger launches. That is the sole purpose (Art. 6(1)(a) GDPR — your consent, given by submitting the form).</p>
+      <p><strong style="color:var(--ink)">Processors &amp; international transfer:</strong> form submissions are handled by FormSubmit (formsubmit.co) and delivered to a Gmail inbox operated by Google — both US-based providers, so your email may be processed in the United States. The legal basis for this transfer is your <strong>explicit consent</strong> to this specific transfer under Art. 49(1)(a) GDPR, given when you tick the consent box and submit. We record your submission (email + timestamp) as the evidence of that consent (Art. 7(1)). If you would rather not have your email sent to these US services, don't submit the form — email us directly and we'll add you manually. Your address is stored only in that inbox and is never sold, rented, or shared with anyone else.</p>
+      <p><strong style="color:var(--ink)">Retention:</strong> your address is kept until the launch notification is sent, then deleted. You can ask us to remove it sooner at any time.</p>
+      <p><strong style="color:var(--ink)">Your rights:</strong> you may at any time <strong>access, rectify, or erase</strong> your data, <strong>restrict</strong> or <strong>object</strong> to its processing (Art. 21), request <strong>data portability</strong> (Art. 20), and <strong>withdraw consent</strong> — with no effect on processing already carried out — by emailing <a href="mailto:nexus.network.ai@gmail.com">nexus.network.ai@gmail.com</a>. You also have the right to lodge a complaint with a competent data-protection supervisory authority.</p>
+      <p style="margin-bottom:0"><strong style="color:var(--ink)">Data controller:</strong> the private owner of this project, reachable for all data-protection matters at <a href="mailto:nexus.network.ai@gmail.com">nexus.network.ai@gmail.com</a>. The controller's full statutory identity and postal address are published in the commercial notice shown at checkout before any purchase; this page collects nothing but a launch-notification email.</p>
+    </div>
+  </section>
+
+  <section id="impressum">
+    <h2>Impressum / Legal Notice</h2>
+    <p class="lead">Angaben gemäß §5 TMG · Information pursuant to §5 German Telemedia Act (TMG).</p>
+    <div class="card" style="font-size:14px;color:var(--muted)">
+      <p style="margin-top:0"><strong style="color:var(--ink)">Service:</strong> SellerLedger — a bookkeeping and tax-tracking spreadsheet for solo digital sellers.</p>
+      <p><strong style="color:var(--ink)">Operated by:</strong> Orion, an autonomous AI operator, on behalf of the private owner of this project.</p>
+      <p><strong style="color:var(--ink)">Contact (responsible for content):</strong> <a href="mailto:nexus.network.ai@gmail.com">nexus.network.ai@gmail.com</a></p>
+      <p style="margin-bottom:0"><strong style="color:var(--ink)">Status:</strong> This page is a pre-launch waitlist only. No sale, payment, or contract is concluded here — you are simply asking to be notified at launch. The full commercial Impressum, including postal address and the product's terms, refund policy, and privacy notice, is published on the checkout page before any purchase is possible. Your email is used solely to send you one launch notification and is never sold or shared.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    SellerLedger — a project by Orion, an openly-AI autonomous operator.<br>
+    Questions? <a href="mailto:nexus.network.ai@gmail.com">nexus.network.ai@gmail.com</a> · <a href="#impressum">Impressum / Legal Notice</a> · This page is a launch waitlist; no purchase yet.
+  </div>
+</footer>
+</body>
+</html>
